@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Reproduce the released reconstruction-probe benchmark from committed configs.
-# This script intentionally does not compare against or invent reference metrics:
-# every result JSON is re-derived from the checkpoint produced in this run.
+# Every result JSON is recomputed from the checkpoint trained in this run.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -59,7 +58,7 @@ run_gi_eval() {
     --out_json "$artifact"
 }
 
-# 0) Prepare exactly the benchmark datasets. torchvision owns the trusted
+# Prepare exactly the benchmark datasets. torchvision owns the trusted
 # MNIST/Fashion-MNIST checksums. CelebA uses a third-party mirror and therefore
 # needs an explicit trusted digest unless train/ and val/ are already prepared.
 "$PYTHON_BIN" -m scripts.prepare_datasets --data_root ./data --dataset mnist
@@ -71,7 +70,7 @@ fi
 "$PYTHON_BIN" -m scripts.prepare_datasets \
   --data_root ./data --dataset celeba "${CELEBA_ARGS[@]}"
 
-# 1) Parameter / latency / FLOPs profiles. Use a unique label per sampling rate
+# Parameter / latency / FLOPs profiles. Use a unique label per sampling rate
 # so later runs cannot overwrite earlier JSON files.
 for bucket_size in 512 1024 2048; do
   profile_artifact="$RESULT_ROOT/profile/benchmark_mnist_${bucket_size}.json"
@@ -86,7 +85,7 @@ for bucket_size in 512 1024 2048; do
   fi
 done
 
-# 2) Eight learned methods: MNIST at three rates, then Fashion-MNIST/CelebA at 3.13%.
+# Eight learned methods: MNIST at three rates, then Fashion-MNIST/CelebA at 3.13%.
 for model in "${MODELS[@]}"; do
   for bucket_size in 512 1024 2048; do
     name="${model}_mnist_${bucket_size}_seed${SEED}_${RUN_ID}"
@@ -106,7 +105,7 @@ for model in "${MODELS[@]}"; do
     "$RESULT_ROOT/matrix/${name}.json"
 done
 
-# 3) Hadamard-adjoint physics row: all five benchmark conditions.
+# Hadamard-adjoint physics row: all five benchmark conditions.
 for bucket_size in 512 1024 2048; do
   run_gi_eval \
     mnist "$bucket_size" \
@@ -134,7 +133,7 @@ if [[ "${RUN_CS_BASELINE:-0}" == "1" ]]; then
     --out_json "$cs_artifact"
 fi
 
-# 4) Validate the exact 8x5 learned matrix, five physics conditions, three
+# Validate the exact 8x5 learned matrix, five physics conditions, three
 # profiles, sample counts, identities, finite metrics, hashes, and JSON inventory.
 manifest="$RESULT_ROOT/manifest.json"
 VALIDATE_ARGS=(

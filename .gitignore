@@ -188,12 +188,6 @@ cython_debug/
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
 
-# Abstra
-# Abstra is an AI-powered process automation framework.
-# Ignore directories containing user credentials, local state, and settings.
-# Learn more at https://abstra.io/docs
-.abstra/
-
 # Visual Studio Code
 #  Visual Studio Code specific template is maintained in a separate VisualStudioCode.gitignore 
 #  that can be found at https://github.com/github/gitignore/blob/main/Global/VisualStudioCode.gitignore
@@ -211,36 +205,21 @@ secrets.toml
 .aws/
 .ssh/id_*
 
-# Cursor
-#  Cursor is an AI-powered code editor. `.cursorignore` specifies files/directories to
-#  exclude from AI features like autocomplete and code analysis. Recommended for sensitive data
-#  refer to https://docs.cursor.com/context/ignore-files
-.cursorignore
-.cursorindexingignore
-
 # Marimo
 marimo/_static/
 marimo/_lsp/
 __marimo__/
 
-# Walkthrough / map scaffolding — kept local, not part of the release
-/tools/
-/docs/CODE_WALKTHROUGH_AND_VERIFICATION.md
-/docs/CODEBASE_MAP.md
-/walkthrough_*.html
-
 # Re-include the two committed test fixtures despite the blanket *.png rule above
 !test/GT_0.png
 !test/GT_4.png
 
-# Local private verification workspace — kept out of the public release
+# --- local outputs ---
 _trust/
 audits/
-
-# Re-derived reconstruction-probe reference values — kept local as an audit artifact
 results/
 
-# --- secret / credential hygiene (defense-in-depth, parity with sibling repo; DL_secrets_parity) ---
+# --- secrets ---
 *.key
 *.pem
 *.token

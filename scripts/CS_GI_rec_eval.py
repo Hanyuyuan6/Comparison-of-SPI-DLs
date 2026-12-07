@@ -60,11 +60,11 @@ def cs_admm_reconstruction(patterns, buckets, img_size, lmbd=0.01, max_iter=200)
     """
     L1-regularized least squares / basis-pursuit denoising for sparse recovery:
         min_x  0.5 || Phi x - y ||_2^2 + lmbd || x ||_1
-    Solved by cvxpy's default convex solver. NOTE: this is NOT a hand-written
+    Solved by cvxpy's default convex solver, not a hand-written
     ADMM -- the underlying algorithm is whatever cvxpy dispatches to (e.g. OSQP,
     which is ADMM-based, or an interior-point solver), and the L1 sparsity is in
     the pixel domain (no DCT/wavelet transform). The '--method admm' CLI name is
-    kept for backward compatibility; 'l1' would be the more accurate label.
+    kept for compatibility; 'l1' would be the more accurate label.
     patterns: [M, N], buckets: [B, M]
     Returns: [B, H, W]
     """

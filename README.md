@@ -60,11 +60,11 @@ pip check
 
 TensorBoard is the default logger; Weights & Biases is optional (`logging.use_wandb: True`).
 
-> **Environment provenance.** `requirements.txt` pins the direct dependencies in the reviewed Python
-> 3.11 verification environment; transitive packages are resolver-selected rather than hash-locked.
-> The historical environment that produced the released probe numbers was
-> not archived, so PyTorch 2.13 is **not** claimed to have generated them. Re-running
-> the probe under this pinned environment is a new reproduction and should be reported as such.
+> **Environment provenance.** `requirements.txt` pins the direct dependencies of the Python 3.11
+> verification environment; transitive packages are resolver-selected rather than hash-locked.
+> The environment that produced the released probe numbers was not archived, so they did not
+> necessarily come from PyTorch 2.13. Re-running the probe under this pinned environment is a new
+> reproduction and should be reported as such.
 
 ## Data
 
@@ -112,7 +112,7 @@ Best checkpoint (by validation PSNR) → `checkpoints/<name>/best.pth`; curves a
 
 > **Windows/macOS.** `data.preload: true` caches each Hadamard bucket in RAM. Windows and modern macOS
 > Python use `spawn`, which copies the cache into each worker and can stall the loader. Pass
-> `--num_workers 0` (or set `data.preload: false`); `run_all.sh` now defaults to zero workers on every
+> `--num_workers 0` (or set `data.preload: false`); `run_all.sh` defaults to zero workers on every
 > platform for portability, while Linux users may explicitly raise `NUM_WORKERS` after checking memory.
 
 **Full sweep & profiling**
@@ -131,7 +131,7 @@ and profiles all eight models at three rates. Each safe `RUN_ID` gets its own
 `results/reproduction/<RUN_ID>/`; the final validator requires exactly 48 identified artifacts (49 with
 the optional CS diagnostic), exact sample counts, finite metrics, and no extra JSON files. The validator
 rehashes each checkpoint and source config, safely reloads each embedded effective config, and verifies
-the reported lineage hashes before writing its SHA-256 manifest. It does **not** compare against or fabricate reference values. Set
+the reported lineage hashes before writing its SHA-256 manifest. Every result JSON is recomputed from the checkpoint trained in this run. Set
 `RUN_CS_BASELINE=1` only for the optional, very slow CS diagnostic; it is not a benchmark-matrix row.
 
 ## Evaluate & inference

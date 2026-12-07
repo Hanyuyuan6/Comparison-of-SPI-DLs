@@ -1,5 +1,5 @@
 """
-Integration tests: exercise the project's REAL code paths.
+Integration tests: exercise the project's real code paths.
 
 test_pipeline.py checks pipeline *math* (some of it re-implemented). These tests
 instead import and run the shipped objects themselves -- dataset classes, the
@@ -56,11 +56,11 @@ def img_dir(tmp_path):
     return d
 
 
-# --------------------------------------------------------------------------- data
+# data
 
 def test_dataset_class_matches_math(img_dir):
-    """THE twin-killer: the shipped GhostImagingDataset path must agree with the
-    independently computed Phi@x + min-max math on the same image."""
+    """The shipped GhostImagingDataset path must agree with the independently
+    computed Phi@x + min-max math on the same image."""
     ds = get_dataset('custom', root_dir=str(img_dir), bucket_size=M, img_size=IMG, mode='val')
     s = ds[0]                                   # real shipped code path
     x = ds._load_image(0)                       # the exact image the class loaded
@@ -92,7 +92,7 @@ def test_totensor_transform(img_dir):
     assert isinstance(s['image'], torch.Tensor) and s['image'].shape == (1, IMG, IMG)
 
 
-# --------------------------------------------------------------------------- config / seed
+# config / seed
 
 def test_config_inheritance(tmp_path):
     """load_config: child overrides leaves, inherits the rest (recursive deep merge)."""
@@ -118,13 +118,13 @@ def test_seed_determinism():
     assert torch.equal(w1, w2)
 
 
-# --------------------------------------------------------------------------- full pipeline
+# full pipeline
 
 def test_train_then_evaluate_full_pipeline(img_dir, tmp_path, monkeypatch, capsys):
-    """Integration test of the full pipeline (ML Test Score, Infra-2): the REAL
+    """Integration test of the full pipeline (ML Test Score, Infra-2): the real
     Trainer trains a small model for 1 epoch on the custom dataset, writes
     best.pth; the checkpoint round-trips into a fresh model with identical
-    outputs; then the REAL scripts/evaluate.py consumes it end to end."""
+    outputs; then the real scripts/evaluate.py consumes it end to end."""
     monkeypatch.chdir(tmp_path)         # Trainer writes experiments/ and checkpoints/ under cwd
     seed_everything(0)
 
@@ -161,7 +161,7 @@ def test_train_then_evaluate_full_pipeline(img_dir, tmp_path, monkeypatch, capsy
     with torch.no_grad():
         assert torch.allclose(model(xb), m2(xb), atol=1e-6)
 
-    # the REAL numbers-producing script, end to end on the same checkpoint
+    # the real numbers-producing script, end to end on the same checkpoint
     metrics_json = tmp_path / 'evaluation.json'
     evaluate(SimpleNamespace(ckpt_path=str(best), dataset=None, config=None,
                              bucket_size=None, max_batches=None,
@@ -173,7 +173,7 @@ def test_train_then_evaluate_full_pipeline(img_dir, tmp_path, monkeypatch, capsy
     assert set(payload['metrics']) == {'l1', 'mse', 'psnr', 'ssim'}
 
 
-# --------------------------------------------------------------------------- classical baselines
+# classical baselines
 
 def test_gi_real_function_matches_twin(img_dir):
     """The shipped GI reconstruction (zero-pad + full-H matmul) must equal the

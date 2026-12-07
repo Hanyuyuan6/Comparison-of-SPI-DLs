@@ -20,17 +20,14 @@ class CombinedReconstructionLoss(nn.Module):
         loss = 0.0
 
         if self.l1_weight > 0:
-            # Mean absolute error
             loss += self.l1_weight * F.l1_loss(pred, target)
 
         if self.l2_weight > 0:
-            # Mean squared error
             loss += self.l2_weight * F.mse_loss(pred, target)
 
         if self.ssim_weight > 0:
-            # NOTE: kornia's ssim_loss returns DSSIM = (1 - SSIM) / 2, NOT (1 - SSIM).
-            # The effective SSIM weight is therefore ssim_weight / 2. Kept as-is so
-            # the released runs stay reproducible.
+            # kornia's ssim_loss returns DSSIM = (1 - SSIM) / 2, not (1 - SSIM), so the
+            # effective SSIM weight is ssim_weight / 2; the released runs use this scaling.
             ssim_val = self.ssim_fn(pred, target).mean()
             loss += self.ssim_weight * ssim_val
 
