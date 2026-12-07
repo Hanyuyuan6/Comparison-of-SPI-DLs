@@ -2,14 +2,14 @@
 Pipeline-level regression tests (complements test_models.py).
 
 test_models.py already pins each network's forward shape, [0,1] range and exact
-parameter count. This file guards the parts AROUND the models -- the physics
+parameter count. This file guards the parts around the models -- the physics
 operator, the data transform, that training actually learns, metric orientation,
 and the classical GI baseline math -- so the whole
     data -> model -> loss -> baseline
 chain is covered, not just the model forward pass.
 
 CPU-friendly by design: runs in CI (no GPU needed). The heavy full-resolution
-overfit smoke test was validated locally on GPU and is intentionally NOT in CI.
+overfit smoke test needs a GPU and is not in CI.
 """
 import os
 import sys

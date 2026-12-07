@@ -24,7 +24,6 @@ class Trainer:
         self.epochs = self.config['training']['epochs']
         self.amp = bool(self.config['training']['amp'] and self.device.type == 'cuda')
 
-        # Paths for logs and checkpoints
         experiment_name = self.config['training']['experiment_name']
         self.exp_path = safe_child_directory('experiments', experiment_name)
         self.checkpoint_path = safe_child_directory('checkpoints', experiment_name)
@@ -47,7 +46,6 @@ class Trainer:
             self.exp_path.mkdir(parents=True, exist_ok=True)
             self.checkpoint_path.mkdir(parents=True, exist_ok=True)
 
-        # Initialize WandB logger if enabled
         self.use_wandb = self.config.get('logging', {}).get('use_wandb', False)
         if self.use_wandb:
             self.wandb_logger = WandbLogger(
@@ -122,7 +120,7 @@ class Trainer:
             batch_time = time.time() - batch_start
             batch_times.append(batch_time)
             total_loss += loss.item()
-            self.global_step += 1  # global step counter
+            self.global_step += 1
 
             pbar.set_postfix({'loss': f"{loss.item():.4f}", 'batch_time': f"{batch_time:.3f}s"})
 
@@ -246,7 +244,6 @@ class Trainer:
         logging.info("Starting training...")
         for epoch in range(self.start_epoch, self.epochs + 1):
             self._train_epoch(epoch)
-            # Full validation at epoch end
             val_metrics = self._validate_epoch(epoch)
             if self.scheduler:
                 if isinstance(self.scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau):

@@ -54,7 +54,6 @@ class CelebAGhostDataset(GhostImagingDataset):
         super().__init__(img_dir, bucket_size, img_size, transform, mode, **kwargs)
 
     def _load_samples(self):
-        """CelebA-specific sample loading; currently delegates to parent."""
+        """CelebA sample loading; delegates to the parent class."""
         samples = super()._load_samples()
-        # Place for CelebA-specific filtering or handling if needed
         return samples

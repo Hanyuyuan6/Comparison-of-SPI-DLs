@@ -12,7 +12,6 @@ class WandbLogger:
                 "wandb is not installed but logging.use_wandb=True. "
                 "Install it (`pip install wandb`) or set logging.use_wandb=False to use TensorBoard only."
             )
-        # Initialize a Weights & Biases run
         self.run = wandb.init(
             project=project_name,
             name=experiment_name,

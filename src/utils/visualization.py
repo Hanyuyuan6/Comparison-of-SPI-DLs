@@ -2,7 +2,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 def show_reconstruction(target, recon, save_path=None):
-    # Convert tensors to numpy arrays if needed
     if hasattr(target, 'cpu'):
         target = target.cpu().detach().numpy()
     if hasattr(recon, 'cpu'):

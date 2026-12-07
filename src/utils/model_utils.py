@@ -2,15 +2,12 @@ import torch
 import time
 
 def count_parameters(model):
-    # Return the number of trainable parameters
     return sum(p.numel() for p in model.parameters() if p.requires_grad)
 
 def measure_inference_time(model, input_shape, device='cuda', num_runs=100):
-    # Set model to eval mode and move to device
     model.eval()
     model = model.to(device)
 
-    # Create dummy input with batch_size=1
     dummy_input = torch.randn(1, *input_shape[1:]).to(device)
 
     # Warm-up runs to mitigate initial overhead
@@ -50,9 +47,9 @@ def calculate_flops(model, input_shape=None, model_params=None):
     try:
         from thop import profile
 
-        # 1. Choose dummy input by the model's input contract. Every reconstruction
-        #    net here consumes a flat measurement vector (1, bucket_size), so prefer
-        #    bucket_size; the image-shaped branch is only for genuine image-input CNNs.
+        # choose the dummy input by the model's input contract. Every reconstruction
+        # net here consumes a flat measurement vector (1, bucket_size), so prefer
+        # bucket_size; the image-shaped branch is only for genuine image-input CNNs.
         if model_params is not None and "bucket_size" in model_params:
             bucket_size = model_params["bucket_size"]
 
@@ -67,7 +64,6 @@ def calculate_flops(model, input_shape=None, model_params=None):
             # Fallback: use original input_shape (not recommended)
             dummy_input = torch.randn(1, *input_shape[1:])
 
-        # 2. Run FLOPs calculation
         dummy_input = dummy_input.to(next(model.parameters()).device)
 
         flops, params = profile(model, inputs=(dummy_input,), verbose=False)
