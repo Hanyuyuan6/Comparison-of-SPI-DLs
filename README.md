@@ -203,8 +203,8 @@ If this benchmark is useful in your work, please cite the preprint
 
 ```bibtex
 @article{han2026liftspectrum,
-  title         = {The Lift Spectrum: How Measurement-to-Space Adaptivity Shapes
-                   Robustness in Image-Free Single-Pixel Sensing},
+  title         = {The Lift Spectrum: How Measurement-to-Space Mapping Shapes
+                   Noise Robustness in Single-Pixel Sensing},
   author        = {Han, Yuyuan and Li, Jingwei and Zhang, Xiaoxia and Qiu, Long and Wang, Chong and
                    Hao, Wenxuan and Han, Jiangyu and Yao, Xinyu and He, Yuchen and
                    Chen, Hui and Liu, Jianbin and Zheng, Huaibin},

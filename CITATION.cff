@@ -18,8 +18,8 @@ keywords:
 preferred-citation:
   type: article
   title: >-
-    The Lift Spectrum: How Measurement-to-Space Adaptivity Shapes
-    Robustness in Image-Free Single-Pixel Sensing
+    The Lift Spectrum: How Measurement-to-Space Mapping Shapes
+    Noise Robustness in Single-Pixel Sensing
   authors:
     - family-names: Han
       given-names: Yuyuan
