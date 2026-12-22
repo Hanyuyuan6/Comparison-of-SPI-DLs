@@ -1,4 +1,4 @@
-"""Validate the exact benchmark reproduction matrix and write a hash manifest."""
+"""Validate the benchmark results of run_all.sh and write a hash manifest."""
 
 import argparse
 import hashlib

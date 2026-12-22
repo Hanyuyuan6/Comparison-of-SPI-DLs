@@ -1,15 +1,5 @@
-"""
-Pipeline-level regression tests (complements test_models.py).
-
-test_models.py already pins each network's forward shape, [0,1] range and exact
-parameter count. This file guards the parts around the models -- the physics
-operator, the data transform, that training actually learns, metric orientation,
-and the classical GI baseline math -- so the whole
-    data -> model -> loss -> baseline
-chain is covered, not just the model forward pass.
-
-CPU-friendly by design: runs in CI (no GPU needed). The heavy full-resolution
-overfit smoke test needs a GPU and is not in CI.
+"""Tests of the parts around the models: Hadamard operator, data transform, one training step, metrics and
+the GI baseline. The networks themselves are covered by test_models.py. CPU only.
 """
 import os
 import sys
@@ -47,7 +37,7 @@ def test_hadamard_operator():
 
 @pytest.mark.parametrize('n,m', [(2, 1), (8, 5), (64, 17), (128, 128)])
 def test_memory_efficient_hadamard_matches_scipy(n, m):
-    """The O(MN) generator must exactly match SciPy's Sylvester natural order."""
+    """The row-wise generator equals SciPy's natural-order Hadamard matrix."""
     actual = get_hadamard_matrix(n, m)
     expected = scipy.linalg.hadamard(n)[:m].astype(np.float32)
     assert actual.dtype == np.float32
@@ -56,12 +46,10 @@ def test_memory_efficient_hadamard_matches_scipy(n, m):
 
 
 def test_hadamard_rejects_non_power_of_two():
-    """A non-power-of-two pixel count would column-truncate the Hadamard into a
-    non-orthogonal operator (Phi Phi^T != N*I) -- a physically invalid SPI forward
-    model. get_hadamard_matrix must reject it loudly, not return it silently.
-    (All shipped configs use 128*128 = 16384 = 2**14, so this guards a real user
-    footgun: setting img_size to a non-power-of-two, or feeding a raw N-pixel rig.)"""
-    get_hadamard_matrix(N, M)                       # power-of-two (16384): accepted
+    """Pixel counts that are not a power of two are refused: cutting columns off a larger Hadamard matrix
+    would give non-orthogonal rows.
+    """
+    get_hadamard_matrix(N, M)  # 16384 = 2**14
     for bad_N in (28 * 28, 100 * 100):              # 784, 10000: not powers of two
         with pytest.raises(ValueError):
             get_hadamard_matrix(bad_N, M)
@@ -71,7 +59,7 @@ def test_hadamard_rejects_non_power_of_two():
 
 
 def test_data_pipeline_bucket():
-    """The dataset transform Phi @ vec(x) then min-max yields a (M,) bucket in [0,1]."""
+    """The dataset transform, Phi @ x followed by min-max, gives an (M,) bucket in [0,1]."""
     x = _real_image()
     Phi = get_hadamard_matrix(N, M).astype(np.float32)
     raw = Phi @ x.flatten()
@@ -82,9 +70,7 @@ def test_data_pipeline_bucket():
 
 
 def test_training_step_learns():
-    """A single optimizer step must give non-zero grads and change params; a few
-    steps must reduce the loss -- i.e. the data->model->loss->backward pipeline
-    genuinely learns. CPU-friendly (batch=1, 10 steps)."""
+    """One optimizer step gives non-zero gradients and changes the weights; ten more steps lower the loss."""
     torch.manual_seed(0)
     x = _real_image()
     Phi = get_hadamard_matrix(N, M).astype(np.float32)
@@ -115,7 +101,7 @@ def test_training_step_learns():
 
 
 def test_metric_orientation():
-    """PSNR / SSIM must increase (and L1 decrease) as prediction approaches ground truth."""
+    """PSNR and SSIM increase, and L1 decreases, as the prediction approaches the ground truth."""
     x = _real_image()
     noisy = np.clip(x + 0.1 * np.random.RandomState(0).randn(IMG, IMG), 0, 1).astype(np.float32)
     same = compute_metrics(x[None], x[None])
@@ -126,8 +112,7 @@ def test_metric_orientation():
 
 
 def test_gi_backprojection_correlates():
-    """Classical GI (zero-padded Hadamard inverse == Phi^T y by Hadamard symmetry)
-    correlates structurally with the ground truth even at 3.13% sampling."""
+    """Phi^T y correlates with the ground truth at 3.13% sampling."""
     x = _real_image()
     Phi = get_hadamard_matrix(N, M).astype(np.float32)
     raw = Phi @ x.flatten()

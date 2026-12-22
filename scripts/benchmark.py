@@ -12,9 +12,10 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 
 
 def benchmark_model(model_name, model_params, device):
-    """Profile a model: parameter count, inference latency, FLOPs. Weight-independent
-    (no checkpoints, no PSNR/SSIM). Hyperparameters come from the training YAMLs, so the
-    parameter counts match the released configurations."""
+    """Profile a model: parameter count, inference latency and FLOPs.
+
+    No checkpoint is needed; the hyperparameters come from the training configs.
+    """
     logging.info(f"Benchmarking model: {model_name}")
 
     ModelClass = getattr(models, model_name)
@@ -45,7 +46,7 @@ def main(args):
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
     config_dir = Path(args.config_dir)
-    # profile each backbone from its training config, in the released benchmark order
+    # in the order of the benchmark
     model_keys = ['fn', 'fcn', 'unet', 'gcn', 'transformer', 'rnn', 'lstm', 'gru']
 
     all_results = []

@@ -14,10 +14,8 @@ import stat
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
-# SHA-256 of each downloadable archive, keyed by filename. After a download the file
-# is verified against its digest here; an unset entry fails closed. torchvision
-# datasets (MNIST / Fashion-MNIST) carry their own checksums and are intentionally
-# not listed.
+# SHA-256 of each downloadable archive, keyed by filename; an archive without one is refused.
+# torchvision checks MNIST and Fashion-MNIST itself.
 CHECKSUMS = {}
 SHA256_RE = re.compile(r'^[0-9a-fA-F]{64}$')
 PREPARE_CELEBA_SCRIPT = Path(__file__).with_name('prepare_celeba.py')
@@ -91,7 +89,7 @@ class DatasetDownloader:
 
     @staticmethod
     def _verify_checksum(path, expected_sha256):
-        """Verify an archive before it is extracted; never trust existence alone."""
+        """Check the archive's SHA-256 before extraction."""
         expected = _validated_sha256(expected_sha256, path.name.removesuffix('.part'))
         h = hashlib.sha256()
         with open(path, 'rb') as f:
@@ -107,8 +105,7 @@ class DatasetDownloader:
 
     @staticmethod
     def _assert_no_traversal(names, extract_root):
-        """Guard against zip/tar-slip (CVE-2007-4559): reject any member that would
-        resolve outside extract_root. Py3.9-compatible (filter= is 3.12+)."""
+        """Reject archive members that would land outside extract_root (zip/tar slip, CVE-2007-4559)."""
         root = Path(extract_root).resolve()
         for name in names:
             if not (root / name).resolve().is_relative_to(root):
@@ -312,9 +309,8 @@ def prepare_carvana(data_root, checksums=None):
             final_val_dir.mkdir(exist_ok=True)
 
             random.seed(42)
-            # Split by vehicle ID: Carvana has 16 near-identical rotated views per
-            # car sharing the '<carID>_NN' stem, so a per-image split would leak
-            # views of the same car across train and val. Keep whole cars together.
+            # Split by vehicle: Carvana has 16 near-identical views per car ('<carID>_NN'), and all views of a
+            # car go to the same split.
             groups = {}
             for img in train_images:
                 groups.setdefault(img.stem.split('_')[0], []).append(img)

@@ -4,11 +4,9 @@ import torch
 
 
 def load_checkpoint(path, map_location, allow_unsafe_pickle=False):
-    """Load a checkpoint without executing pickle payloads by default.
+    """Load a checkpoint with ``weights_only=True`` unless pickle is explicitly allowed.
 
-    PyTorch's ``weights_only=True`` loader accepts tensors and basic container
-    types used by this project's checkpoints.  A full pickle load is available
-    only as an explicit opt-in for legacy checkpoints from a trusted source.
+    Allow pickle only for older checkpoints from a trusted source.
     """
     try:
         return torch.load(path, map_location=map_location, weights_only=True)

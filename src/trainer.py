@@ -53,11 +53,10 @@ class Trainer:
                 experiment_name=experiment_name,
                 config=self.config
             )
-            # Group epoch-level metrics
+            # x-axis: the epoch, except for the step loss
             self.wandb_logger.define_metric("train/*", step_metric="epoch")
             self.wandb_logger.define_metric("val/*", step_metric="epoch")
             self.wandb_logger.define_metric("learning_rate", step_metric="epoch")
-            # Step-level loss keyed by global_step
             self.wandb_logger.define_metric("train/step_loss", step_metric="global_step")
 
         self.writer = SummaryWriter(log_dir=self.exp_path)
@@ -70,7 +69,7 @@ class Trainer:
         self.global_step = 0
 
     def _setup_logging(self):
-        # force=True so an earlier root-logger config can't suppress INFO logs
+        # force=True overrides a root logger configured earlier
         logging.basicConfig(
             level=logging.INFO,
             format="%(asctime)s [%(levelname)s] %(message)s",
@@ -91,7 +90,7 @@ class Trainer:
 
         num_batches = len(self.train_loader)
         val_times = min(self.config['training'].get('intra_epoch_val_times', 3), num_batches)
-        # Compute intermediate validation points (avoid duplicating the final batch)
+        # the last batch is validated at the end of the epoch
         val_points = [round(num_batches * (i + 1) / val_times) for i in range(val_times)]
         if val_points and val_points[-1] == num_batches:
             val_points = val_points[:-1]
@@ -124,7 +123,6 @@ class Trainer:
 
             pbar.set_postfix({'loss': f"{loss.item():.4f}", 'batch_time': f"{batch_time:.3f}s"})
 
-            # Log step-level loss to TensorBoard/WandB every 10 batches
             if batch_idx % 10 == 0:
                 self.writer.add_scalar('Loss/train_step', loss.item(), self.global_step)
                 if self.use_wandb:
@@ -133,16 +131,15 @@ class Trainer:
                         "global_step": self.global_step
                     })
 
-            # Mid-epoch validation: logs metrics/images and, for a ReduceLROnPlateau scheduler, steps it
+            # mid-epoch validation
             if (batch_idx + 1) in val_points:
                 percent = int((batch_idx + 1) / num_batches * 100)
                 logging.info(f"Intermediate validation: Epoch {epoch} ({percent}%)")
                 val_metrics = self._validate_epoch(epoch)
                 if self.scheduler and isinstance(self.scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau):
                     self.scheduler.step(val_metrics['psnr'])
-                self.model.train()  # restore training mode after validation
+                self.model.train()
 
-        # End-of-epoch full validation and logging
         avg_loss = total_loss / len(self.train_loader)
         avg_batch_time = sum(batch_times) / len(batch_times) if batch_times else 0.0
 
@@ -186,7 +183,6 @@ class Trainer:
                 metrics = compute_metrics(pred_np[j], target_np[j])
                 for k, v in metrics.items():
                     all_metrics[k].append(v)
-            # Save images from the first batch for visualization
             if i == 0:
                 num_images = min(6, target_img.size(0))
                 self.writer.add_images('Images/target', target_img[:num_images], int(epoch))
@@ -197,8 +193,7 @@ class Trainer:
                         'val/reconstruction': pred_img[:num_images]
                     }, step=int(epoch))
 
-        # Store only Python scalars in checkpoints so weights_only=True can load
-        # newly generated artifacts without allowlisting NumPy pickle globals.
+        # plain Python floats, so that the checkpoint loads with weights_only=True
         avg_metrics = {
             k: float(sum(v) / len(v)) if len(v) > 0 else 0.0
             for k, v in all_metrics.items()

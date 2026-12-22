@@ -5,17 +5,14 @@ import torch
 
 
 def seed_everything(seed: int = 42, deterministic: bool = True):
-    """
-    Set random seeds across Python, NumPy, and PyTorch for reproducibility.
+    """Seed Python, NumPy and PyTorch.
 
-    When ``deterministic`` is True, also enable cuDNN deterministic mode and
-    deterministic algorithms so the backbone-benchmark numbers are reproducible
-    across invocations (at a small throughput cost). ``warn_only=True`` keeps
-    ops without a deterministic kernel from hard-failing.
+    With ``deterministic``, also use the deterministic cuDNN and PyTorch algorithms, which is slightly
+    slower; operators without a deterministic version only raise a warning.
     """
     if deterministic:
-        # Required by deterministic CUDA GEMM on CUDA >= 10.2. Set it before
-        # the first CUDA operation; setdefault respects an explicit user choice.
+        # for deterministic CUDA matrix products; set before the first CUDA call, and a value set by the
+        # user is kept
         os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')
 
     random.seed(seed)
@@ -30,10 +27,8 @@ def seed_everything(seed: int = 42, deterministic: bool = True):
 
 
 def seed_worker(worker_id):
-    """
-    DataLoader ``worker_init_fn``: reseed NumPy and Python ``random`` in each
-    worker process from torch's per-worker base seed so augmentation/shuffle
-    RNG streams are reproducible (num_workers > 0 otherwise leaves them unseeded).
+    """DataLoader ``worker_init_fn``: seed NumPy and ``random`` from torch's per-worker seed, so that
+    augmentation and shuffling are reproducible.
     """
     worker_seed = torch.initial_seed() % (2 ** 32)
     np.random.seed(worker_seed)

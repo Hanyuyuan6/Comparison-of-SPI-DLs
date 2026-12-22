@@ -40,9 +40,10 @@ class GhostImagingDataset(BaseGhostDataset):
             raise RuntimeError(f"Failed to load image {img_path}: {str(e)}")
 
 class CelebAGhostDataset(GhostImagingDataset):
-    """CelebA-specific dataset. Selects the train/ or val/ subfolder by ``mode``
-    (any other mode falls back to test/). Note: prepare_celeba.py produces only
-    train/ and val/ -- a 90/10 random split, with no held-out test/ set."""
+    """CelebA images from the train/ or val/ subfolder, chosen by ``mode`` (any other mode reads test/).
+
+    prepare_celeba.py writes only train/ and val/, a random 90/10 split.
+    """
     def __init__(self, root_dir, bucket_size, img_size, transform=None, mode='train', **kwargs):
         if mode == 'train':
             img_dir = Path(root_dir) / 'train'

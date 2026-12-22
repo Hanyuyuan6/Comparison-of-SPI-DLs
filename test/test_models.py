@@ -8,8 +8,7 @@ sys.path.append('.')
 import src.models as models
 from src.utils.model_utils import count_parameters
 
-# Exact parameter counts at the released setting (bucket_size=512, img_size=128),
-# pinning the released model configurations. Comment shows the rounded count in millions.
+# parameter counts at bucket_size=512, img_size=128 (in millions on the right)
 EXPECTED_PARAMS = {
     'FNReconstructionNet':          136392704,  # FC  136.4
     'FCNReconstructionNet':         141114439,  # CNN 141.1
@@ -57,21 +56,16 @@ class TestModels:
                     **extra_params
                 )
 
-                # set to evaluation mode
                 model.eval()
 
-                # forward pass
                 with torch.no_grad():
                     y = model(x)
 
-                # verify output shape
                 assert y.shape == (test_config['batch_size'], 1,
                                    test_config['img_size'], test_config['img_size'])
 
-                # verify output range
                 assert torch.all(y >= 0) and torch.all(y <= 1)
 
-                # verify parameter count matches the released value
                 num_params = count_parameters(model)
                 print(f"{model_name}: parameters = {num_params:,}")
                 assert num_params == EXPECTED_PARAMS[model_name], (

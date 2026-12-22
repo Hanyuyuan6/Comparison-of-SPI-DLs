@@ -5,16 +5,14 @@ class RNNReconstructionNet(BaseReconstructionNet):
     def __init__(self, bucket_size, img_size=128, hidden_size=256, num_layers=3):
         super().__init__(bucket_size, img_size)
 
-        # Adapt sequence length so bucket_size is divisible by seq_len
+        # largest sequence length up to 32 that divides bucket_size
         self.seq_len = min(32, bucket_size)
         while bucket_size % self.seq_len != 0 and self.seq_len > 1:
             self.seq_len -= 1
         self.input_size = bucket_size // self.seq_len
 
-        # Project input to hidden_size per step
         self.input_proj = nn.Linear(self.input_size, hidden_size)
 
-        # Bidirectional multi-layer RNN
         self.rnn = nn.RNN(
             input_size=hidden_size,
             hidden_size=hidden_size,

@@ -14,8 +14,7 @@ import stat
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
 CELEBA_URL = "https://s3-us-west-1.amazonaws.com/udacity-dlnfd/datasets/celeba.zip"
-# SHA-256 of celeba.zip. This third-party mirror has no publisher-authenticated
-# digest in this repository, so callers must supply one from a trusted source.
+# SHA-256 of celeba.zip. None is known for this third-party mirror: pass a trusted one with --sha256.
 CELEBA_SHA256 = None
 OUTPUT_DIR = Path('./data/celeba')
 SHA256_RE = re.compile(r'^[0-9a-fA-F]{64}$')
@@ -42,7 +41,7 @@ def _file_sha256(path):
 
 
 def _content_digest(paths):
-    """Bind the manifest to every prepared filename, byte count, and file hash."""
+    """Digest over the name, size and SHA-256 of every prepared image."""
     digest = hashlib.sha256()
     for path in sorted(paths, key=lambda value: value.name):
         if path.is_symlink() or not path.is_file() or path.stat().st_size <= 0:
@@ -128,7 +127,7 @@ def _validated_sha256(value):
 
 
 def _verify_checksum(path, expected_sha256):
-    """Verify an archive before extraction; never trust existence alone."""
+    """Check the archive's SHA-256 before extraction."""
     expected_sha256 = _validated_sha256(expected_sha256)
     if _file_sha256(path) != expected_sha256:
         raise ValueError(

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Reproduce the released reconstruction-probe benchmark from committed configs.
-# Every result JSON is recomputed from the checkpoint trained in this run.
+# Runs the reconstruction benchmark from the configs in this repository. Every result JSON comes from
+# the checkpoint trained in the same run.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -58,9 +58,8 @@ run_gi_eval() {
     --out_json "$artifact"
 }
 
-# Prepare exactly the benchmark datasets. torchvision owns the trusted
-# MNIST/Fashion-MNIST checksums. CelebA uses a third-party mirror and therefore
-# needs an explicit trusted digest unless train/ and val/ are already prepared.
+# Datasets. torchvision checks MNIST and Fashion-MNIST; CelebA comes from a third-party mirror and
+# needs a trusted digest unless train/ and val/ are already prepared.
 "$PYTHON_BIN" -m scripts.prepare_datasets --data_root ./data --dataset mnist
 "$PYTHON_BIN" -m scripts.prepare_datasets --data_root ./data --dataset fashion_mnist
 CELEBA_ARGS=()
@@ -70,8 +69,7 @@ fi
 "$PYTHON_BIN" -m scripts.prepare_datasets \
   --data_root ./data --dataset celeba "${CELEBA_ARGS[@]}"
 
-# Parameter / latency / FLOPs profiles. Use a unique label per sampling rate
-# so later runs cannot overwrite earlier JSON files.
+# Parameter, latency and FLOPs profiles, one file per sampling rate.
 for bucket_size in 512 1024 2048; do
   profile_artifact="$RESULT_ROOT/profile/benchmark_mnist_${bucket_size}.json"
   "$PYTHON_BIN" -m scripts.benchmark \
@@ -105,7 +103,7 @@ for model in "${MODELS[@]}"; do
     "$RESULT_ROOT/matrix/${name}.json"
 done
 
-# Hadamard-adjoint physics row: all five benchmark conditions.
+# GI baseline (Hadamard adjoint), all five conditions.
 for bucket_size in 512 1024 2048; do
   run_gi_eval \
     mnist "$bucket_size" \
@@ -121,8 +119,7 @@ run_gi_eval \
   "$RESULT_ROOT/matrix/physics_celeba_512.json" \
   "$RESULT_ROOT/baselines/gi_celeba_512"
 
-# Optional CS diagnostic (not a benchmark-matrix row and prohibitively slow at full scale).
-# When requested it is still required to emit and validate a JSON artifact.
+# Optional CS baseline, very slow at full scale and not part of the benchmark table.
 if [[ "${RUN_CS_BASELINE:-0}" == "1" ]]; then
   cs_artifact="$RESULT_ROOT/baselines/cs_admm_mnist_512.json"
   "$PYTHON_BIN" -m scripts.CS_GI_rec_eval \
@@ -133,8 +130,7 @@ if [[ "${RUN_CS_BASELINE:-0}" == "1" ]]; then
     --out_json "$cs_artifact"
 fi
 
-# Validate the exact 8x5 learned matrix, five physics conditions, three
-# profiles, sample counts, identities, finite metrics, hashes, and JSON inventory.
+# Check that all results are present and valid, and write the manifest.
 manifest="$RESULT_ROOT/manifest.json"
 VALIDATE_ARGS=(
   --result_root "$RESULT_ROOT"

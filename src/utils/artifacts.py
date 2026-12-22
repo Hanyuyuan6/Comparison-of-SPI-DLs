@@ -19,7 +19,7 @@ def sha256_json(payload):
 
 
 def write_json_artifact(path, payload):
-    """Atomically write strict JSON so partial runs cannot look complete."""
+    """Write strict JSON through a temporary file, so an interrupted run leaves no partial result."""
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_name(destination.name + '.tmp')

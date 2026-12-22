@@ -23,7 +23,6 @@ class BaseGhostDataset(Dataset, ABC):
             num_workers = min(mp.cpu_count() // 2, 8)
         self.num_workers = num_workers
 
-        # Load sample list and precompute Hadamard patterns
         self.samples = self._load_samples()
         self.patterns = get_hadamard_matrix(self.img_size ** 2, self.bucket_size)
 
@@ -85,8 +84,7 @@ class BaseGhostDataset(Dataset, ABC):
         return sample
 
     def _pack_sample(self, img_np):
-        """Compute the Hadamard bucket for one image and pack the sample dict.
-        Shared by the lazy and preload paths so the two cannot silently drift."""
+        """Compute the bucket of one image and pack the sample dict (lazy and preload paths)."""
         bucket_raw = np.dot(self.patterns, img_np.flatten())
         bucket_norm = (bucket_raw - bucket_raw.min()) / (bucket_raw.max() - bucket_raw.min() + 1e-8)
         return {

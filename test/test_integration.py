@@ -1,17 +1,7 @@
-"""
-Integration tests: exercise the project's real code paths.
+"""Integration tests on the project's own code: dataset classes, Trainer, scripts/evaluate.py and the
+classical baselines. Formulas re-implemented here serve as the reference for that code.
 
-test_pipeline.py checks pipeline *math* (some of it re-implemented). These tests
-instead import and run the shipped objects themselves -- dataset classes, the
-Trainer, scripts/evaluate.py, and the classical-baseline functions -- so a change
-in project code cannot slip past a re-implemented "twin". Where a math twin is
-still used, it serves as a *differential oracle*: the real path and the twin get
-the same input and must agree, so any drift in shipped code turns the test red.
-
-CPU-only and download-free by design (synthetic images in tmp dirs), so it runs
-in CI. The classical-baseline equivalence tests run at 64x64 to keep the full
-NxN Hadamard matrix small on CI runners; the equivalence being tested is
-size-independent.
+CPU only, on synthetic images. The classical baselines run at 64x64 to keep the Hadamard matrix small.
 """
 import os
 import json
@@ -59,13 +49,12 @@ def img_dir(tmp_path):
 # data
 
 def test_dataset_class_matches_math(img_dir):
-    """The shipped GhostImagingDataset path must agree with the independently
-    computed Phi@x + min-max math on the same image."""
+    """GhostImagingDataset returns Phi @ x and its min-max normalization."""
     ds = get_dataset('custom', root_dir=str(img_dir), bucket_size=M, img_size=IMG, mode='val')
-    s = ds[0]                                   # real shipped code path
-    x = ds._load_image(0)                       # the exact image the class loaded
+    s = ds[0]
+    x = ds._load_image(0)
     Phi = get_hadamard_matrix(N, M)
-    raw = np.dot(Phi, x.flatten()).astype(np.float32)                       # twin
+    raw = np.dot(Phi, x.flatten()).astype(np.float32)  # reference
     norm = ((raw - raw.min()) / (raw.max() - raw.min() + 1e-8)).astype(np.float32)
     assert np.allclose(s['bucket_raw'], raw, rtol=1e-5, atol=1e-3)
     assert np.allclose(s['bucket'], norm, rtol=1e-5, atol=1e-6)
@@ -74,7 +63,7 @@ def test_dataset_class_matches_math(img_dir):
 
 
 def test_preload_cache_matches_lazy(img_dir):
-    """preload=True (RAM cache path) must yield the same samples as lazy loading."""
+    """preload=True gives the same samples as lazy loading."""
     kw = dict(root_dir=str(img_dir), bucket_size=M, img_size=IMG, mode='val')
     lazy = get_dataset('custom', **kw)
     pre = get_dataset('custom', preload=True, num_workers=2, **kw)
@@ -84,7 +73,7 @@ def test_preload_cache_matches_lazy(img_dir):
 
 
 def test_totensor_transform(img_dir):
-    """The shipped ToTensor transform delivers float32 torch tensors."""
+    """ToTensor returns float32 torch tensors."""
     ds = get_dataset('custom', root_dir=str(img_dir), bucket_size=M, img_size=IMG,
                      transform=ToTensor(), mode='val')
     s = ds[0]
@@ -95,13 +84,13 @@ def test_totensor_transform(img_dir):
 # config / seed
 
 def test_config_inheritance(tmp_path):
-    """load_config: child overrides leaves, inherits the rest (recursive deep merge)."""
+    """load_config merges recursively: the child overrides, the rest is inherited."""
     (tmp_path / 'base.yaml').write_text("a: 1\nb:\n  c: 2\n  d: 3\n", encoding='utf-8')
     (tmp_path / 'child.yaml').write_text("base: 'base.yaml'\nb:\n  c: 9\n", encoding='utf-8')
     cfg = load_config(tmp_path / 'child.yaml')
     assert cfg['a'] == 1 and cfg['b']['c'] == 9 and cfg['b']['d'] == 3
 
-    # and the real experiment configs resolve as documented
+    # one of the experiment configs
     real = load_config(os.path.join(ROOT, 'configs', 'experiments_mnist', 'gru.yaml'))
     assert real['model']['name'] == 'GRUReconstructionNet'          # overridden
     assert real['data']['dataset'] == 'mnist'                        # inherited
@@ -109,7 +98,7 @@ def test_config_inheritance(tmp_path):
 
 
 def test_seed_determinism():
-    """seed_everything makes model init reproducible (training reproducibility)."""
+    """The same seed gives the same model initialization."""
     def build():
         seed_everything(123)
         return models.FNReconstructionNet(bucket_size=M, img_size=IMG, hidden_dims=[64])
@@ -121,10 +110,7 @@ def test_seed_determinism():
 # full pipeline
 
 def test_train_then_evaluate_full_pipeline(img_dir, tmp_path, monkeypatch, capsys):
-    """Integration test of the full pipeline (ML Test Score, Infra-2): the real
-    Trainer trains a small model for 1 epoch on the custom dataset, writes
-    best.pth; the checkpoint round-trips into a fresh model with identical
-    outputs; then the real scripts/evaluate.py consumes it end to end."""
+    """Train a small model for one epoch, reload best.pth, then run scripts/evaluate.py on it."""
     monkeypatch.chdir(tmp_path)         # Trainer writes experiments/ and checkpoints/ under cwd
     seed_everything(0)
 
@@ -153,7 +139,7 @@ def test_train_then_evaluate_full_pipeline(img_dir, tmp_path, monkeypatch, capsy
     assert 'model_state_dict' in ckpt and 'config' in ckpt
     assert np.isfinite(ckpt['best_metric']) and ckpt['best_metric'] > 0
 
-    # checkpoint round-trip: fresh model, identical outputs
+    # a fresh model loaded from the checkpoint gives the same outputs
     m2 = models.FNReconstructionNet(**ckpt['config']['model']['params'])
     m2.load_state_dict(ckpt['model_state_dict'])
     model.eval(); m2.eval()
@@ -161,7 +147,7 @@ def test_train_then_evaluate_full_pipeline(img_dir, tmp_path, monkeypatch, capsy
     with torch.no_grad():
         assert torch.allclose(model(xb), m2(xb), atol=1e-6)
 
-    # the real numbers-producing script, end to end on the same checkpoint
+    # evaluate.py on the same checkpoint
     metrics_json = tmp_path / 'evaluation.json'
     evaluate(SimpleNamespace(ckpt_path=str(best), dataset=None, config=None,
                              bucket_size=None, max_batches=None,
@@ -176,8 +162,7 @@ def test_train_then_evaluate_full_pipeline(img_dir, tmp_path, monkeypatch, capsy
 # classical baselines
 
 def test_gi_real_function_matches_twin(img_dir):
-    """The shipped GI reconstruction (zero-pad + full-H matmul) must equal the
-    Phi^T y twin (Hadamard symmetry) -- differential check at 64x64 (CI RAM)."""
+    """The GI reconstruction equals Phi^T y, scaled to [0,1], and correlates with the ground truth."""
     img, m = 64, 128
     n = img * img
     ds = get_dataset('custom', root_dir=str(img_dir), bucket_size=m, img_size=img, mode='val')
@@ -196,8 +181,7 @@ def test_gi_real_function_matches_twin(img_dir):
 
 
 def test_cs_tv_real_function_runs(img_dir):
-    """The shipped CS-TV solver runs on CPU and returns a sane, GT-correlated
-    reconstruction (few iterations -- a smoke of the real function, not a quality test)."""
+    """The CS-TV solver runs on CPU; after a few iterations the result is finite and correlates with the ground truth."""
     img, m = 64, 128
     n = img * img
     ds = get_dataset('custom', root_dir=str(img_dir), bucket_size=m, img_size=img, mode='val')

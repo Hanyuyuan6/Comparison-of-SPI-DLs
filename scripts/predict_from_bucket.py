@@ -11,7 +11,7 @@ import src.models as models
 
 
 def _mat_bucket_candidates(mat, bucket_size):
-    """Return unambiguous one-dimensional, real numeric bucket candidates."""
+    """Variables of a .mat file usable as the bucket: 1-D, real, finite and at least bucket_size long."""
     candidates = {}
     for name, value in mat.items():
         if name.startswith('__') or not isinstance(value, np.ndarray):

@@ -44,12 +44,12 @@ class WandbLogger:
             if isinstance(images, torch.Tensor):
                 images = images.cpu().numpy()
 
-            # Expect images in shape (B, C, H, W) for a batch or HxW[xC] for a single image
+            # a (B, C, H, W) batch, or a single H x W [x C] image
             if images.ndim == 4:
                 images = images[:6]
                 converted = []
                 for img in images:
-                    # If 3-channel, transpose to HWC; if single-channel, squeeze to HxW
+                    # color: CHW to HWC; gray: H x W
                     if img.shape[0] == 3:
                         img_hwc = img.transpose(1, 2, 0)
                         converted.append(wandb.Image(img_hwc))
@@ -59,7 +59,6 @@ class WandbLogger:
             else:
                 wandb_images[key] = [wandb.Image(images)]
 
-        # Log images along with the step (epoch)
         self.log_metrics({**wandb_images, "epoch": step})
 
     def finish(self):

@@ -3,7 +3,7 @@ import argparse
 import logging
 import os
 
-# Disable wandb symlink creation on some platforms before importing wandb
+# must be set before wandb is imported
 os.environ["WANDB_DISABLE_SYMLINKS"] = "true"
 
 from src.utils.config_parser import load_config
@@ -26,7 +26,6 @@ def main(args):
     g.manual_seed(seed)
     config['training']['seed'] = seed
 
-    # Override config with CLI arguments if provided
     if args.dataset:
         config['data']['dataset'] = args.dataset
         config['data']['train_dir'] = f'data/{args.dataset}'
@@ -45,8 +44,7 @@ def main(args):
     if args.refuse_existing_output:
         config['training']['refuse_existing_output'] = True
 
-    # Safety: experiments_celeba/* inherit dataset='mnist' from base_config and
-    # only become CelebA via --dataset; fail loudly if the flag was forgotten.
+    # experiments_celeba/* inherit dataset='mnist' from base_config and need --dataset celeba
     if 'celeba' in args.config.lower() and config['data'].get('dataset') != 'celeba':
         raise ValueError(
             f"Config '{args.config}' looks like a CelebA experiment but the resolved "
@@ -100,7 +98,6 @@ def main(args):
 
     device = torch.device(config['training']['device'])
 
-    # Instantiate model, loss, optimizer and scheduler from config
     ModelClass = getattr(models, config['model']['name'])
     model = ModelClass(**config['model']['params']).to(device)
 

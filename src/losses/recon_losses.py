@@ -13,7 +13,6 @@ class CombinedReconstructionLoss(nn.Module):
         self.ssim_weight = ssim_weight
 
         if self.ssim_weight > 0:
-            # SSIM loss function using a sliding window of size 5
             self.ssim_fn = lambda pred, target: ssim_loss(pred, target, window_size=5)
 
     def forward(self, pred, target):
@@ -26,8 +25,8 @@ class CombinedReconstructionLoss(nn.Module):
             loss += self.l2_weight * F.mse_loss(pred, target)
 
         if self.ssim_weight > 0:
-            # kornia's ssim_loss returns DSSIM = (1 - SSIM) / 2, not (1 - SSIM), so the
-            # effective SSIM weight is ssim_weight / 2; the released runs use this scaling.
+            # kornia's ssim_loss returns (1 - SSIM) / 2, so the effective SSIM weight is ssim_weight / 2;
+            # the released runs use this scaling.
             ssim_val = self.ssim_fn(pred, target).mean()
             loss += self.ssim_weight * ssim_val
 

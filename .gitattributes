@@ -11,5 +11,5 @@
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
 
-# Binary assets — never touch line endings.
+# Binary assets: no line-ending conversion.
 *.png binary

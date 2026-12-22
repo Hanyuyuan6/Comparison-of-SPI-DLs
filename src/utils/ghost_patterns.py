@@ -1,21 +1,18 @@
 import numpy as np
 
 def get_hadamard_matrix(img_pixels, bucket_size):
-    """
-    Generate a submatrix of a Hadamard matrix for ghost imaging patterns.
+    """First ``bucket_size`` rows of the natural-order (Sylvester) Hadamard matrix.
 
     Args:
-        img_pixels (int): Number of pixels in the flattened image (width * height).
-        bucket_size (int): Number of bucket detectors (number of Hadamard rows required).
+        img_pixels (int): number of image pixels (width * height), a power of two.
+        bucket_size (int): number of measurements.
 
     Returns:
-        numpy.ndarray: A float32 ``(bucket_size, img_pixels)`` Hadamard
-            submatrix in SciPy/Sylvester natural order.
+        numpy.ndarray: float32 array of shape ``(bucket_size, img_pixels)``.
 
     Raises:
-        ValueError: If ``img_pixels`` is not a power of two. A Hadamard matrix exists
-            only at power-of-two orders; column-truncating a padded one would return
-            non-orthogonal rows (Phi @ Phi.T != N*I), an invalid measurement operator.
+        ValueError: if ``img_pixels`` is not a power of two; cutting columns off a larger Hadamard
+            matrix would give non-orthogonal rows.
     """
     if not isinstance(img_pixels, (int, np.integer)) or img_pixels <= 0:
         raise ValueError(f"img_pixels must be a positive integer, got {img_pixels!r}")
@@ -25,8 +22,7 @@ def get_hadamard_matrix(img_pixels, bucket_size):
             f"bucket_size={bucket_size!r}, img_pixels={img_pixels!r}"
         )
 
-    # Hadamard matrices exist only at power-of-two orders. img_pixels must be one
-    # exactly -- otherwise the rows silently lose orthogonality.
+    # the Sylvester construction needs a power of two
     n = 2 ** int(np.ceil(np.log2(img_pixels)))
     if n != img_pixels:
         raise ValueError(
@@ -36,10 +32,8 @@ def get_hadamard_matrix(img_pixels, bucket_size):
             f"Use a pixel count that is a power of two (e.g. 128*128 = 16384)."
         )
 
-    # A Sylvester Hadamard entry is (-1)^popcount(row & column).  Construct only
-    # the requested rows instead of materializing the full N x N matrix (which is
-    # 1 GiB at N=16384 even before conversion/copies).  Row-wise construction
-    # keeps temporary memory O(N); the returned operator is O(MN), as required.
+    # Sylvester entries are (-1)^popcount(row & column). Only the requested rows are built; the full
+    # matrix would take 1 GiB at N=16384.
     columns = np.arange(img_pixels, dtype=np.uint32)
     patterns = np.empty((bucket_size, img_pixels), dtype=np.float32)
     for row in range(bucket_size):

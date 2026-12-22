@@ -1,6 +1,5 @@
 # Pinned direct dependencies (Python 3.11).
-# Transitive dependency resolution is not hash-locked.
-# The environment that produced the released probe values was not archived;
+# Transitive dependencies are not pinned. The environment of the released values was not archived;
 # see README "Environment provenance".
 torch==2.13.0
 torchvision==0.28.0

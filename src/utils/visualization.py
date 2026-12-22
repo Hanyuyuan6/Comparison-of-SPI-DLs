@@ -16,7 +16,6 @@ def show_reconstruction(target, recon, save_path=None):
             plt.savefig(save_path)
         plt.show()
     else:
-        # Create a 1x3 subplot: target, reconstruction and absolute difference
         fig, axs = plt.subplots(1, 3, figsize=(12, 4))
         axs[0].imshow(target.squeeze(), cmap='gray')
         axs[0].set_title('Target')

@@ -57,14 +57,9 @@ def cs_tv_reconstruction_gpu(patterns, buckets, img_size, tv_weight=0.1, max_ite
 
 
 def cs_admm_reconstruction(patterns, buckets, img_size, lmbd=0.01, max_iter=200):
-    """
-    L1-regularized least squares / basis-pursuit denoising for sparse recovery:
+    """L1-regularized least squares, sparse in the pixel domain (no DCT or wavelet transform):
         min_x  0.5 || Phi x - y ||_2^2 + lmbd || x ||_1
-    Solved by cvxpy's default convex solver, not a hand-written
-    ADMM -- the underlying algorithm is whatever cvxpy dispatches to (e.g. OSQP,
-    which is ADMM-based, or an interior-point solver), and the L1 sparsity is in
-    the pixel domain (no DCT/wavelet transform). The '--method admm' CLI name is
-    kept for compatibility; 'l1' would be the more accurate label.
+    Solved with the solver cvxpy picks by default; `--method admm` is only the name of the CLI option.
     patterns: [M, N], buckets: [B, M]
     Returns: [B, H, W]
     """
